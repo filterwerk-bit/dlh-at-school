@@ -76,6 +76,10 @@ input[type=search]{width:190px}
 .card h4{font-size:16px;line-height:1.25}
 .card .grp{font-size:14.5px}
 .meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.card .kv{font-size:14px;line-height:1.4;color:var(--fg)}
+.card .kv span{color:var(--muted)}
+.card .zweck{font-size:14px;line-height:1.4;color:var(--muted)}
+.info-zweck{font-size:16px;line-height:1.45;color:var(--muted);margin:0}
 .chip{font-size:12px;padding:1px 7px;background:var(--sunk);border:1px solid var(--line);color:var(--fg);white-space:nowrap}
 .stufe{font:900 11px/1 var(--display);letter-spacing:.06em;padding:4px 6px}
 .stufe.BB{background:var(--teal);color:#fff}
@@ -410,8 +414,9 @@ const BEREICHE = {
   "2":"Sprachen", "3":"MINT", "":"Bereich offen"
 };
 const ZIELGRUPPEN = { "":"offen", LP:"Lehrpersonen", SuS:"Lernende", beide:"Lernende & Lehrpersonen" };
+const ZWECK = { LP:"für Unterrichtsvorbereitung", SuS:"für den Unterricht", beide:"für Unterrichtsvorbereitung und den Unterricht" };
 const SPALTEN = [
-  { id:"anfrage",   name:"Anfrage",               hint:"Die Fachschaft stellt eine Anfrage, der Erstkontakt wird vereinbart.", schritte:["0"] },
+  { id:"anfrage",   name:"Anfrage",               hint:"Die Fachschaft stellt eine Anfrage, der Erstkontakt wird vereinbart. Die Zusammenarbeit wird definiert.", schritte:["0"] },
   { id:"p1",        name:"Spezifizieren & bauen", hint:"Phase 1 · 3–5 Wochen: Bedürfnisse und Ziele klären, der DLH entwickelt Prototyp V1.",          schritte:["1.1","1.2","M1"] },
   { id:"p2",        name:"Testen & verbessern",   hint:"Phase 2 · ca. 4 Wochen: Die Fachschaft testet V1, der DLH optimiert zu V2.",         schritte:["2.1","2.2","M2"] },
   { id:"p3",        name:"Im Unterricht",          hint:"Phase 3 · 4–6 Wochen: V2 im realen Unterricht, Feedback, V3. Mit Transferbegleitung.",     schritte:["3.1","3.2","M3","3.3"] },
@@ -601,16 +606,13 @@ function ergebnis(b){
 function card(b){
   const col = colOf(b);
   const schule = SCHULEN[b.schule] ? `<abbr title="${esc(SCHULEN[b.schule])}">${esc(b.schule)}</abbr>` : esc(b.schule);
-  const z = ZIELGRUPPEN[b.ziel||""];
   return `<article class="card" data-id="${esc(b.id)}" style="--st:${stVar(col.id)}" tabindex="0" role="button" ${editing() ? 'draggable="true" aria-label="Karte bearbeiten: '+esc(b.thema)+'"' : 'aria-label="Details: '+esc(b.thema)+'"'}>
     ${(() => { const n = internOf(b.id); if (isEmptyIntern(n)) return ""; const h = hours(n.aufwand); const st = n.status && n.status !== "ok" ? n.status : ""; return `<span class="ibadge ${st}">Intern${st ? ` · ${STATUS[st]}` : ""}${h ? ` · ${fmtH(h)} Std.` : ""}</span>`; })()}
-    <div class="top"><span>${schule}</span><span class="stufe ${esc(b.stufe)}" title="${b.stufe==="BB"?"Berufsbildung":"Mittelschule"}">${esc(b.stufe)}</span></div>
     <h4>${esc(b.thema)}</h4>
-    <div class="grp">${esc(b.gruppe)}</div>
-    ${stepsMini(b, col)}
-    ${b.notiz ? `<div class="note">${esc(b.notiz)}</div>` : ""}
+    <div class="kv"><span>Fach:</span> ${esc(b.gruppe)}</div>
+    <div class="kv"><span>Schule:</span> ${schule}</div>
+    ${ZWECK[b.ziel] ? `<div class="zweck">${ZWECK[b.ziel]}</div>` : ""}
     ${ergebnis(b)}
-    <div class="meta"><span class="chip">${esc(BEREICHE[b.bereich||""])}</span>${b.ziel ? `<span class="chip">für ${esc(z)}</span>` : ""}<span class="more" aria-hidden="true">Details ›</span></div>
   </article>`;
 }
 function renderOverview(list){
@@ -641,7 +643,7 @@ function render(){
     return `<section class="col" data-col="${s.id}" style="--st:${stVar(s.id)}" aria-label="${s.name}">
       <div class="colhead"><h3>${s.name}</h3><span class="n">${items.length}</span></div>
       <p class="colhint">${s.hint}</p>
-      ${items.length ? items.map(card).join("") : '<div class="empty">Noch keine Begleitung in dieser Phase.</div>'}
+      ${items.map(card).join("")}
     </section>`;
   }).join("");
   $("#rows").innerHTML = [...list].sort((a,b)=> ORDER.indexOf(b.phase)-ORDER.indexOf(a.phase) || a.schule.localeCompare(b.schule))
@@ -770,7 +772,7 @@ function openInfo(id){
   const lps = (b.lehrpersonen||[]).filter(l => l.vorname || l.name || l.mail);
   $("#i-body").innerHTML = `
     <div class="info-phase"><span class="ph">${esc(col.name)}</span>${col.schritte.length > 1 ? stepsMini(b,col) : ""}</div>
-    <div class="meta"><span class="chip">${esc(BEREICHE[b.bereich||""])}</span>${b.ziel ? `<span class="chip">für ${esc(ZIELGRUPPEN[b.ziel])}</span>` : ""}</div>
+    ${ZWECK[b.ziel] ? `<p class="info-zweck">${ZWECK[b.ziel]}</p>` : ""}
     <section><h3>Hintergrund</h3>${b.hintergrund ? `<p class="info-text">${esc(b.hintergrund)}</p>` : `<p class="info-text empty">Hintergrundinformationen folgen.</p>`}</section>
     ${b.notiz ? `<section><h3>Aktuell</h3><p>${esc(b.notiz)}</p></section>` : ""}
     ${(() => { const t = b.termine || {}; const items = TERMINE.filter(([k]) => t[k]); return items.length ? `<section><h3>Zeitplan</h3><dl class="termine">${items.map(([k,l])=>`<div><dt>${l}</dt><dd>${esc(t[k])}</dd></div>`).join("")}</dl></section>` : ""; })()}
